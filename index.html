@@ -268,7 +268,7 @@ select{width:auto;max-width:100%}label{flex-wrap:wrap}
 #alerte .pin.rouge::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid var(--R);animation:appu 1.2s ease-out infinite}
 #alerte .hot{display:block;width:14px;height:14px;background:#5b1a8b;border:2px solid #ffcf33;transform:rotate(45deg);box-shadow:0 1px 4px rgba(0,0,0,.5)}
 #alerte .me{display:block;width:16px;height:16px;border-radius:50%;background:#1769ff;border:3px solid #fff;box-shadow:0 0 0 2px #1769ff}
-#alerte .pp{min-width:190px;max-width:240px;font:14px/1.4 SS3,system-ui,sans-serif}#alerte .pp img{width:100%;border-radius:6px;margin:6px 0;display:block}#alerte .pp p{margin:4px 0}#alerte .pp .row{margin-top:6px}#alerte .pp img{height:90px;object-fit:cover;margin:4px 0}#alerte .pp input{width:100%;box-sizing:border-box;margin:3px 0;font-size:12px}#alerte .pp .mu{font-size:12px;line-height:1.3}#alerte .pp button,#alerte .acts button{font-size:12px!important;line-height:1.2!important;padding:4px 9px!important;min-height:0!important;width:auto!important;margin:0!important;border-radius:6px!important;box-shadow:none!important}#alerte .pp>button{margin:4px 4px 0 0!important}#alerte .pp button.dan,#alerte .acts button.dan{color:#fff!important}
+#alerte .pp{min-width:190px;max-width:240px;font:14px/1.4 SS3,system-ui,sans-serif}#alerte .pp img{width:100%;border-radius:6px;margin:6px 0;display:block}#alerte .pp p{margin:4px 0}#alerte .pp .row{margin-top:6px}#alerte .acts button.c-val{background:#c81e1e!important;border-color:#c81e1e!important;color:#fff!important}#alerte .acts button.c-pro{background:#c2560c!important;border-color:#c2560c!important;color:#fff!important}#alerte .acts button.c-tra{background:#1e7a3c!important;border-color:#1e7a3c!important;color:#fff!important}#alerte .acts button.c-sup{background:#333a40!important;border-color:#333a40!important;color:#fff!important}#alerte .acts button.c-sui{background:#1d5fb0!important;border-color:#1d5fb0!important;color:#fff!important}#alerte .acts button.c-ide{background:#6b2fa0!important;border-color:#6b2fa0!important;color:#fff!important}#alerte .pp img{height:90px;object-fit:cover;margin:4px 0}#alerte .pp input{width:100%;box-sizing:border-box;margin:3px 0;font-size:12px}#alerte .pp .mu{font-size:12px;line-height:1.3}#alerte .pp button,#alerte .acts button{font-size:12px!important;line-height:1.2!important;padding:4px 9px!important;min-height:0!important;width:auto!important;margin:0!important;border-radius:6px!important;box-shadow:none!important}#alerte .pp>button{margin:4px 4px 0 0!important}#alerte .pp button.dan,#alerte .acts button.dan{color:#fff!important}
 #alerte #apToast{position:fixed;left:50%;bottom:calc(122px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;padding:12px 16px;border-radius:10px;color:#fff;font-weight:700;background:var(--pine2);z-index:2000;display:none;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 #alerte #apToast.rouge{background:var(--R)}#alerte #apToast.orange{background:#b85c00}#alerte #apToast.err{background:#444}
 #alerte .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
@@ -728,6 +728,8 @@ function siren(n,lo,hi,len){/* sirène : balayage montant/descendant, plus fort 
   a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(.5,t+.05);
   for(let i=0;i<n;i++){o.frequency.setValueAtTime(600,t+i*len);o.frequency.linearRampToValueAtTime(1200,t+i*len+len/2);o.frequency.linearRampToValueAtTime(600,t+(i+1)*len)}
   const end=t+n*len;a.gain.setValueAtTime(.5,end-.1);a.gain.exponentialRampToValueAtTime(.001,end+.05);o.start(t);o.stop(end+.1);sons.push(o)}
+/* certains navigateurs (mobiles) n’autorisent le son qu’au relâchement du doigt */
+["pointerup","touchend","click","keydown"].forEach(t=>addEventListener(t,()=>{if(AC&&AC.state!=="running")AC.resume()},true));
 $("#apSnd").onclick=e=>{
   soundOn=!soundOn;if(!soundOn)stopSon();
   if(soundOn){try{window.Notification&&Notification.permission==="default"&&Notification.requestPermission()}catch(e){}AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}
@@ -785,10 +787,10 @@ function actions(r,note){
   const row=mk("div",null,"row acts");row.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0";
   const ready=()=>{const t=$("#apTok");if(!ONLINE||t.value)return true;t.closest("details").open=true;t.focus();toast("Saisissez le jeton opérateur pour utiliser les boutons.","err");return false};
   const add=(label,fn,cls)=>{const b=mk("button",label,cls);b.type="button";b.onclick=()=>{if(ready())fn(b)};row.append(b)};
-  add("Valider",()=>setStatus(r,"validated",note()),"dan");
-  add("Probable",()=>setStatus(r,"probable",note()));
-  add("Traiter",()=>setStatus(r,"handled",note()));
-  let armed=false;add("Supprimer",b=>{if(!armed){armed=true;b.textContent="Confirmer la suppression (définitive)";return}delReport(r,note().trim()||"Supprimé par l’opérateur")},"dan");
+  add("Valider",()=>setStatus(r,"validated",note()),"c-val");
+  add("Probable",()=>setStatus(r,"probable",note()),"c-pro");
+  add("Traiter",()=>setStatus(r,"handled",note()),"c-tra");
+  let armed=false;add("Supprimer",b=>{if(!armed){armed=true;b.textContent="Confirmer la suppression (définitive)";return}delReport(r,note().trim()||"Supprimé par l’opérateur")},"c-sup");
   return row}
 function popup(r){
   const d=mk("div",null,"pp");d.append(mk("b",`${LBL[r.lvl]}${r.status==="handled"?" · pris en charge":r.status==="probable"?" · probable":""} · ${ago(r.t)}`));
@@ -798,7 +800,7 @@ function popup(r){
   {
     if(ONLINE&&!$("#apTok").value){const tk=mk("input");tk.type="password";tk.autocomplete="off";tk.placeholder="Jeton opérateur";tk.setAttribute("aria-label","Jeton opérateur");tk.oninput=()=>{$("#apTok").value=tk.value;ss.set("ap_tok",tk.value)};d.append(mk("div","Saisissez le jeton opérateur pour utiliser les boutons.","mu"),tk)}
 
-    const ci=mk("input");ci.type="text";ci.maxLength=300;ci.placeholder="Décision / suivi (facultatif)";ci.setAttribute("aria-label","Commentaire de décision");d.append(ci);const idb=mk("button","Afficher l’identité (consultation journalisée)"),idr=mk("div",null,"mu");idb.onclick=()=>showId(r,idr);const nt=mk("button","Ajouter au suivi");nt.onclick=()=>addNote(r,ci.value);const g=actions(r,()=>ci.value);nt.textContent="Suivi";g.append(nt);if(r.hid||r.phone||r.cin){idb.textContent="Identité";idb.title="Consultation journalisée";g.append(idb)}d.append(g,idr)}
+    const ci=mk("input");ci.type="text";ci.maxLength=300;ci.placeholder="Décision / suivi (facultatif)";ci.setAttribute("aria-label","Commentaire de décision");d.append(ci);const idb=mk("button","Afficher l’identité (consultation journalisée)"),idr=mk("div",null,"mu");idb.onclick=()=>showId(r,idr);const nt=mk("button","Ajouter au suivi");nt.onclick=()=>addNote(r,ci.value);const g=actions(r,()=>ci.value);nt.textContent="Suivi";nt.className="c-sui";g.append(nt);if(r.hid||r.phone||r.cin){idb.textContent="Identité";idb.className="c-ide";idb.title="Consultation journalisée";g.append(idb)}d.append(g,idr)}
   return d;}
 
 const decisions=new Map(); /* id -> décision prise sur cet écran */
@@ -845,7 +847,7 @@ function render(){
     for(const r of reports){const p=seen[r.id];if(r.lvl!=="gris"&&r.status!=="handled"&&(p===undefined||RANK[r.lvl]>RANK[p])&&(!w||RANK[r.lvl]>RANK[w]))w=r.lvl}
     if(w){lastRemind=Date.now();beep(w);toast(w==="rouge"?"ALERTE ROUGE : un feu probable est signalé. Ouvrez la carte.":w==="orange"?"Alerte orange : signalement recoupé ou détection satellite proche.":"Nouveau signalement (non recoupé).",w==="jaune"?"":w,9000)}}
   seen=Object.assign(seen||{},cur);draw();list();
-  const act=reports.filter(unh);if(!act.length)stopSon();const red=act.some(r=>r.lvl==="rouge"),s=$("#apState");s.className=red?"R":act.length?"O":"ok";s.textContent=act.length?`${act.length} alerte${act.length>1?"s":""} non prise${act.length>1?"s":""} en charge`:"Aucune alerte à traiter";bar();}
+  const act=reports.filter(unh);if(!reports.some(r=>r.status!=="handled"&&r.status!=="dismissed"))stopSon();const red=act.some(r=>r.lvl==="rouge"),s=$("#apState");s.className=red?"R":act.length?"O":"ok";s.textContent=act.length?`${act.length} alerte${act.length>1?"s":""} non prise${act.length>1?"s":""} en charge`:"Aucune alerte à traiter";bar();}
 
 function setMode(ok,msg){$("#apMode").textContent=!ONLINE?"Mode local : signalements stockés sur cet appareil":ok?"Serveur connecté":msg}
 async function load(){
