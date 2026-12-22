@@ -268,7 +268,7 @@ select{width:auto;max-width:100%}label{flex-wrap:wrap}
 #alerte .pin.rouge::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid var(--R);animation:appu 1.2s ease-out infinite}
 #alerte .hot{display:block;width:14px;height:14px;background:#5b1a8b;border:2px solid #ffcf33;transform:rotate(45deg);box-shadow:0 1px 4px rgba(0,0,0,.5)}
 #alerte .me{display:block;width:16px;height:16px;border-radius:50%;background:#1769ff;border:3px solid #fff;box-shadow:0 0 0 2px #1769ff}
-#alerte .pp{min-width:190px;max-width:240px;font:14px/1.4 SS3,system-ui,sans-serif}#alerte .pp img{width:100%;border-radius:6px;margin:6px 0;display:block}#alerte .pp p{margin:4px 0}#alerte .pp .row{margin-top:6px}
+#alerte .pp{min-width:190px;max-width:240px;font:14px/1.4 SS3,system-ui,sans-serif}#alerte .pp img{width:100%;border-radius:6px;margin:6px 0;display:block}#alerte .pp p{margin:4px 0}#alerte .pp .row{margin-top:6px}#alerte .pp button,#alerte .acts button{font-size:12px!important;line-height:1.2!important;padding:4px 9px!important;min-height:0!important;width:auto!important;margin:0!important;border-radius:6px!important;box-shadow:none!important}#alerte .pp>button{margin:4px 4px 0 0!important}#alerte .pp button.dan,#alerte .acts button.dan{color:#fff!important}
 #alerte #apToast{position:fixed;left:50%;bottom:calc(122px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;padding:12px 16px;border-radius:10px;color:#fff;font-weight:700;background:var(--pine2);z-index:2000;display:none;box-shadow:0 4px 18px rgba(0,0,0,.4)}
 #alerte #apToast.rouge{background:var(--R)}#alerte #apToast.orange{background:#b85c00}#alerte #apToast.err{background:#444}
 #alerte .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
@@ -782,7 +782,7 @@ const toCsv=(cols,rows)=>"\uFEFF"+[cols.map(c=>c[1]).join(";"),...rows.map(r=>co
 
 function srcTxt(r){const t=r.tr==="relay"?"Relais agréé : "+(r.rel||""):r.tr==="trusted"?"Source fiable (signalements déjà validés)":r.tr==="low"?"Source non vérifiée":"Source "+(r.ch==="tg"?"identifiée (Telegram)":"anonyme");return t+(r.fl&&r.fl.length?" · "+r.fl.join(", "):"")}
 function actions(r,note){
-  const row=mk("div",null,"row");row.style.cssText="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0";
+  const row=mk("div",null,"row acts");row.style.cssText="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0";
   const ready=()=>{const t=$("#apTok");if(!ONLINE||t.value)return true;t.closest("details").open=true;t.focus();toast("Saisissez le jeton opérateur pour utiliser les boutons.","err");return false};
   const add=(label,fn,cls)=>{const b=mk("button",label,cls);b.type="button";b.onclick=()=>{if(ready())fn(b)};row.append(b)};
   add("Valider",()=>setStatus(r,"validated",note()),"dan");
