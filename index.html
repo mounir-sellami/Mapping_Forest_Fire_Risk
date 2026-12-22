@@ -802,18 +802,19 @@ function popup(r){
     const ci=mk("input");ci.type="text";ci.maxLength=300;ci.placeholder="Décision / suivi (facultatif)";ci.setAttribute("aria-label","Commentaire de décision");d.append(ci);const idb=mk("button","Afficher l’identité (consultation journalisée)"),idr=mk("div",null,"mu");idb.onclick=()=>showId(r,idr);if(r.hid||r.phone||r.cin)d.append(idb,idr);const nt=mk("button","Ajouter au suivi");nt.onclick=()=>addNote(r,ci.value);d.append(actions(r,()=>ci.value),nt)}
   return d;}
 
+const decisions=new Map(); /* id -> décision prise sur cet écran */
 async function setStatus(r,s,c){stopSon();
   if(ONLINE){
     try{const res=await fetch(`${API}/api/reports/${r.id}/status`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+$("#apTok").value},body:JSON.stringify({status:s,operator:opName(),comment:c||""})});
       if(!res.ok)throw new Error(res.status===401?"jeton refusé":"erreur "+res.status)}
     catch(e){return toast("Action impossible : "+e.message,"err")}
   }else{const a=ls.get("ap_reports",[]),x=a.find(o=>o.id===r.id);if(x){jlog({t:new Date().toISOString(),type:"statut",id:r.id,from:x.status,to:s,op:opName(),c:c||undefined,lvl:r.lvl});x.status=s;ls.set("ap_reports",a)}}
-  map.closePopup();load();}
+  decisions.set(r.id,{s,t:Date.now()});map.closePopup();load();}
 
 async function delReport(r,c){stopSon();
   if(ONLINE){try{const res=await fetch(`${API}/api/reports/${r.id}/delete`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+$("#apTok").value},body:JSON.stringify({operator:opName(),comment:c})});if(!res.ok){const j=await res.json().catch(()=>({}));throw new Error(res.status===401?"jeton refusé":j.error||"erreur "+res.status)}}catch(e){return toast("Action impossible : "+e.message,"err")}}
   else{const a=ls.get("ap_reports",[]);jlog({t:new Date().toISOString(),type:"suppression",id:r.id,op:opName(),c,lvl:r.lvl,del:"photo + identité"});ls.set("ap_reports",a.filter(o=>o.id!==r.id))}
-  map.closePopup();toast("Signalement supprimé.");load();}
+  decisions.set(r.id,{s:"supprime",t:Date.now()});map.closePopup();toast("Signalement supprimé.");load();}
 
 function draw(){
   const keep=new Set();
@@ -844,8 +845,8 @@ function render(){
   if(seen){let w=null;
     for(const r of reports){const p=seen[r.id];if(r.lvl!=="gris"&&r.status!=="handled"&&(p===undefined||RANK[r.lvl]>RANK[p])&&(!w||RANK[r.lvl]>RANK[w]))w=r.lvl}
     if(w){lastRemind=Date.now();beep(w);toast(w==="rouge"?"ALERTE ROUGE : un feu probable est signalé. Ouvrez la carte.":w==="orange"?"Alerte orange : signalement recoupé ou détection satellite proche.":"Nouveau signalement (non recoupé).",w==="jaune"?"":w,9000)}}
-  seen=cur;draw();list();
-  const act=reports.filter(unh),red=act.some(r=>r.lvl==="rouge"),s=$("#apState");s.className=red?"R":act.length?"O":"ok";s.textContent=act.length?`${act.length} alerte${act.length>1?"s":""} non prise${act.length>1?"s":""} en charge`:"Aucune alerte à traiter";bar();}
+  seen=Object.assign(seen||{},cur);draw();list();
+  const act=reports.filter(unh);if(!act.length)stopSon();const red=act.some(r=>r.lvl==="rouge"),s=$("#apState");s.className=red?"R":act.length?"O":"ok";s.textContent=act.length?`${act.length} alerte${act.length>1?"s":""} non prise${act.length>1?"s":""} en charge`:"Aucune alerte à traiter";bar();}
 
 function setMode(ok,msg){$("#apMode").textContent=!ONLINE?"Mode local : signalements stockés sur cet appareil":ok?"Serveur connecté":msg}
 async function load(){
@@ -855,7 +856,8 @@ async function load(){
       rep=a.reports.map(r=>({...r,photo:r.photo?API+r.photo:null}));hs=b.hotspots||[];setMode(true)}
     catch(e){setMode(false,"Serveur injoignable : affichage des dernières données")}
   }else{rep=ls.get("ap_reports",[]);setMode(true)}
-  reports=rep;hotspots=hs;render();}
+  const recent=id=>{const d=decisions.get(id);return d&&Date.now()-d.t<180000?d.s:null};
+  reports=rep.filter(r=>recent(r.id)!=="supprime").map(r=>recent(r.id)?{...r,status:recent(r.id)}:r);hotspots=hs;render();}
 
 /* ---------- photo : EXIF GPS + recompression ---------- */
 function exifGps(buf){
