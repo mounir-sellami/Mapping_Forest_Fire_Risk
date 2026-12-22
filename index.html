@@ -715,13 +715,26 @@ function tone(f,t0,d,type,g){const o=AC.createOscillator(),a=AC.createGain(),t=A
 function beep(l){
   try{navigator.vibrate&&navigator.vibrate(l==="rouge"?[300,150,300,150,300]:[150])}catch(e){}
   if(!soundOn||!AC)return;
-  if(l==="rouge"){for(let i=0;i<8;i++)tone(i%2?620:940,i*.4,.38)}
-  else if(l==="orange"){tone(760,0,.2);tone(760,.3,.2)}
-  else tone(520,0,.25,"sine");}
+  if(l==="rouge"){siren(8,.9,.5,1.0)}
+  else if(l==="orange"){siren(3,.7,.45,.8)}
+  else{tone(660,0,.25,"triangle",.3);tone(880,.3,.35,"triangle",.3)}}
+function siren(n,lo,hi,len){/* sirène : balayage montant/descendant, plus fort qu'un bip */
+  const t=AC.currentTime,o=AC.createOscillator(),a=AC.createGain(),f=AC.createBiquadFilter();
+  o.type="sawtooth";f.type="lowpass";f.frequency.value=2600;o.connect(f);f.connect(a);a.connect(AC.destination);
+  a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(.5,t+.05);
+  for(let i=0;i<n;i++){o.frequency.setValueAtTime(600,t+i*len);o.frequency.linearRampToValueAtTime(1200,t+i*len+len/2);o.frequency.linearRampToValueAtTime(600,t+(i+1)*len)}
+  const end=t+n*len;a.gain.setValueAtTime(.5,end-.1);a.gain.exponentialRampToValueAtTime(.001,end+.05);o.start(t);o.stop(end+.1)}
 $("#apSnd").onclick=()=>{
   soundOn=!soundOn;
-  if(soundOn){try{window.Notification&&Notification.permission==="default"&&Notification.requestPermission()}catch(e){}AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();tone(660,0,.2,"sine")}
+  if(soundOn){try{window.Notification&&Notification.permission==="default"&&Notification.requestPermission()}catch(e){}AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();tone(660,0,.2,"sine");setTimeout(()=>siren(2,.7,.45,.6),350)}
   $("#apSnd").setAttribute("aria-pressed",soundOn);$("#apSnd").textContent=soundOn?"Son d’alerte activé":"Activer le son d’alerte";bar();};
+/* son activé par défaut : les navigateurs exigent un geste, donc dès le premier clic/touche sur la page (sauf si l'utilisateur l'a coupé lui-même) */
+(()=>{const KEY="ap_snd_off";let off=false;try{off=localStorage.getItem(KEY)==="1"}catch(e){}
+ const b=$("#apSnd"),prev=b.onclick;
+ b.onclick=function(e){prev.call(this,e);if(e&&e.isTrusted){try{localStorage.setItem(KEY,soundOn?"0":"1")}catch(_){}}};
+ if(off)return;
+ const go=e=>{if(e.target&&e.target.closest&&e.target.closest("#apSnd,#apBarSnd"))return;if(!soundOn)prev.call(b);["pointerdown","keydown","touchstart"].forEach(t=>removeEventListener(t,go,true))};
+ ["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,go,true));})();
 
 /* ---------- carte ---------- */
 const map=L.map("apMap",{zoomControl:false}).setView(C.center,C.zoom);L.control.zoom({zoomInTitle:"Zoomer",zoomOutTitle:"Dézoomer"}).addTo(map);
