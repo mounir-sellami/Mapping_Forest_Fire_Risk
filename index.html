@@ -728,9 +728,9 @@ function siren(n,lo,hi,len){/* sirène : balayage montant/descendant, plus fort 
   a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(.5,t+.05);
   for(let i=0;i<n;i++){o.frequency.setValueAtTime(600,t+i*len);o.frequency.linearRampToValueAtTime(1200,t+i*len+len/2);o.frequency.linearRampToValueAtTime(600,t+(i+1)*len)}
   const end=t+n*len;a.gain.setValueAtTime(.5,end-.1);a.gain.exponentialRampToValueAtTime(.001,end+.05);o.start(t);o.stop(end+.1);sons.push(o)}
-$("#apSnd").onclick=()=>{
+$("#apSnd").onclick=e=>{
   soundOn=!soundOn;if(!soundOn)stopSon();
-  if(soundOn){try{window.Notification&&Notification.permission==="default"&&Notification.requestPermission()}catch(e){}AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();tone(660,0,.2,"sine");setTimeout(()=>siren(2,.7,.45,.6),350)}
+  if(soundOn){try{window.Notification&&Notification.permission==="default"&&Notification.requestPermission()}catch(e){}AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}
   $("#apSnd").setAttribute("aria-pressed",soundOn);$("#apSnd").textContent=soundOn?"Son d’alerte activé":"Activer le son d’alerte";bar();};
 /* son activé par défaut : les navigateurs exigent un geste, donc dès le premier clic/touche sur la page (sauf si l'utilisateur l'a coupé lui-même) */
 (()=>{const KEY="ap_snd_off";let off=false;try{off=localStorage.getItem(KEY)==="1"}catch(e){}
